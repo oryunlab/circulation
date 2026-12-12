@@ -1,0 +1,36 @@
+{
+ "source": "JPS Public InfoBanjir",
+ "fetched": "2026-12-12T07:59:25+00:00",
+ "stations": {
+  "klang": {
+   "id": "3116435",
+   "name": "Sg. Klang di Jambatan Tun Perak",
+   "updated": "12/12/2026 15:45",
+   "level": 25.39,
+   "normal": 25.0,
+   "alert": 27.95,
+   "warning": 28.95,
+   "danger": 29.95
+  },
+  "gombak": {
+   "id": "3116439",
+   "name": "Sg. Gombak di Jln. Parlimen",
+   "updated": "12/12/2026 15:45",
+   "level": 24.81,
+   "normal": 25.0,
+   "alert": 28.98,
+   "warning": 29.98,
+   "danger": 30.98
+  },
+  "confluence": {
+   "id": "3116436",
+   "name": "Sg. Klang di Leboh Pasar",
+   "updated": "12/12/2026 15:45",
+   "level": 24.05,
+   "normal": 24.0,
+   "alert": 28.77,
+   "warning": 29.77,
+   "danger": 30.77
+  }
+ }
+}

@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'   # Air Kuala: refresh the JPS river levels (JPS updates every 15 min)
 
 permissions:
   contents: read
@@ -25,6 +27,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Air Kuala live river levels
+        run: |
+          if python3 tools/air-kuala/fetch_levels.py > /dev/null; then
+            cp tools/air-kuala/levels.json dist/air-kuala/levels.json
+            echo "JPS levels updated"
+          else
+            echo "::warning::JPS fetch failed; Air Kuala keeps the saved levels.json"
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

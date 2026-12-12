@@ -1,0 +1,473 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Air Kuala</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one dark installation screen with two circulating rings, cup pads and data strip beneath, notes below. Single dark look by choice. */
+:root {
+  --night: #0b1416;
+  --bank: #142124;
+  --line: #24363a;
+  --text: #e4ecea;
+  --muted: #8fa5a3;
+  --lumpur: #b8925a;
+  --gombak: #49d3c5;
+  --klang: #ff7a5c;
+  --f-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --f-body: "Figtree", system-ui, -apple-system, sans-serif;
+  --f-data: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+html, body { background: var(--night); color: var(--text); }
+body { font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 22px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(40px, 7vw, 68px); line-height: 1; margin: 0; letter-spacing: -0.01em; }
+h1 em { color: var(--lumpur); }
+.lede { margin: 0; max-width: 62ch; color: var(--muted); text-wrap: pretty; }
+.eyebrow { font-family: var(--f-data); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+
+.stage { position: relative; width: 100%; aspect-ratio: 16 / 10; max-width: 100%; border-radius: 6px; overflow: hidden; background: var(--night); border: 1px solid var(--line); }
+@media (max-width: 640px) { .stage { aspect-ratio: 4 / 5; } }
+.stage canvas, .stage video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage video { object-fit: cover; opacity: 0.35; filter: saturate(0.6); }
+.tag { position: absolute; font-family: var(--f-data); font-size: 11px; letter-spacing: 0.06em; color: var(--muted); pointer-events: none; transform: translate(-50%, 0); white-space: nowrap; transition: left 1.2s, top 1.2s, opacity .6s; }
+.together { position: absolute; left: max(14px, env(safe-area-inset-left, 0px)); bottom: 14px; font-family: var(--f-display); font-style: italic; font-size: 22px; color: var(--text); opacity: 0; transition: opacity .6s; pointer-events: none; white-space: nowrap; }
+
+.cups { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.cup { touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; border: 1px solid var(--line); background: var(--bank); color: var(--text); border-radius: 999px; padding: 14px 18px; display: flex; align-items: center; gap: 14px; font: inherit; text-align: left; min-width: 0; }
+.cup:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.ring { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 2px solid currentColor; position: relative; }
+.ring i { position: absolute; inset: 5px; border-radius: 50%; background: currentColor; transform: scale(0); opacity: .9; }
+.cup[data-river="gombak"] .ring { color: var(--gombak); }
+.cup[data-river="klang"] .ring { color: var(--klang); }
+.cup span { display: grid; min-width: 0; }
+.cup strong { font-weight: 600; }
+.cup small { color: var(--muted); font-size: 12.5px; }
+.cup kbd { margin-left: auto; font-family: var(--f-data); font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; }
+@media (max-width: 520px) { .cup kbd { display: none; } .cup { padding: 10px 12px; gap: 10px; } .ring { width: 38px; height: 38px; } }
+
+.data { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .data { grid-template-columns: 1fr; } }
+.st { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; min-width: 0; }
+.st h3 { margin: 0; font-size: 13px; font-weight: 600; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.st h3 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.st .num { font-family: var(--f-data); font-size: 24px; font-variant-numeric: tabular-nums; }
+.st .num small { font-size: 12px; color: var(--muted); }
+.gauge { position: relative; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #1f3a3c 0%, #3c4a33 55%, #6b5330 78%, #7a3a2c 100%); }
+.gauge .mark { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--text); border-radius: 1px; transform: translateX(-1px); transition: left .8s; }
+.gauge .tick:last-of-type { transform: translateX(-100%); }
+.gauge .tick { position: absolute; top: 10px; font-family: var(--f-data); font-size: 9.5px; color: var(--muted); transform: translateX(-50%); }
+.st .meta { font-family: var(--f-data); font-size: 11px; color: var(--muted); margin-top: 10px; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; font-size: 13px; color: var(--muted); }
+.controls label { display: flex; align-items: center; gap: 10px; }
+.controls input[type=range] { width: 160px; accent-color: var(--lumpur); }
+.btn { font: inherit; font-size: 13px; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+.btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+#status { font-family: var(--f-data); font-size: 11.5px; }
+
+section.notes { display: grid; gap: 14px; margin-top: 10px; }
+h2 { font-family: var(--f-display); font-weight: 400; font-size: 32px; margin: 0; line-height: 1.1; text-wrap: balance; }
+.map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); border-top: 1px solid var(--line); }
+.map > div { padding: 11px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.map > div:nth-child(odd) { font-family: var(--f-data); font-size: 12.5px; color: var(--lumpur); padding-right: 16px; }
+@media (max-width: 600px) { .map { grid-template-columns: 1fr; } .map > div:nth-child(odd) { border-bottom: 0; padding-bottom: 0; } }
+.notes p { margin: 0; max-width: 68ch; }
+.notes code { font-family: var(--f-data); font-size: 12.5px; background: var(--bank); padding: 1px 5px; border-radius: 3px; }
+@media (prefers-reduced-motion: reduce) { .together, .gauge .mark, .tag { transition: none; } }
+
+/* Full-screen modes. ?mode=show: the flat screen in the plinth (cups over USB).
+   ?mode=view: a visitor's phone from the QR, or a phone left on the plinth (touch both sides). */
+body.full { overflow: hidden; }
+body.full .wrap { padding: 0; max-width: none; }
+body.full header, body.full .cups, body.full .data, body.full .controls, body.full section.notes { display: none; }
+body.full .stage { position: fixed; inset: 0; aspect-ratio: auto; border: 0; border-radius: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+body.show.linked { cursor: none; }
+.corner[hidden], .hint[hidden], .btn[hidden] { display: none; }
+.corner { position: absolute; right: max(14px, env(safe-area-inset-right, 0px)); top: max(12px, env(safe-area-inset-top, 0px)); display: flex; gap: 10px; align-items: center; font-family: var(--f-data); font-size: 11px; color: var(--muted); }
+.corner .btn { font-family: var(--f-body); background: rgba(11, 20, 22, 0.7); }
+body.linked .corner .btn { display: none; }
+#serialNote { transition: opacity 1.5s; }
+.hint { position: absolute; left: 0; right: 0; top: max(16px, env(safe-area-inset-top, 0px)); text-align: center; font-family: var(--f-display); font-style: italic; font-size: 19px; color: var(--text); opacity: .85; transition: opacity 1.2s; pointer-events: none; padding: 0 16px; }
+.hint small { display: block; font-family: var(--f-data); font-style: normal; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
+.hint.gone { opacity: 0; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Petua Air · two-cup prototype</div>
+    <h1>Air <em>Kuala</em></h1>
+    <p class="lede">Kuala Lumpur means muddy confluence: the place where the Gombak and the Klang meet. Here each river is a body's circulation, one ring per cup, turning at the pace of its live water level. A press pours your colour into your ring. When both people hold, the two rings draw close and their currents cross, so colour passes from one body to the other.</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <video id="vid" muted loop playsinline hidden></video>
+    <canvas id="ink" role="img" aria-label="Two rings of circulating water. Pressing a cup pours colour into its ring; pressing both joins the rings."></canvas>
+    <div class="tag" id="tg-gombak">Gombak</div>
+    <div class="tag" id="tg-klang">Klang</div>
+    <div class="together" id="together">circulating together</div>
+    <div class="hint" id="hint" hidden>Touch both sides, or share it with someone<small>Air Kuala · Bin Youn · Petua Air</small></div>
+    <div class="corner" id="corner" hidden><span id="serialNote"></span><button class="btn" id="serialBtnShow" type="button">Connect cups</button></div>
+  </div>
+
+  <div class="cups">
+    <button class="cup" data-river="gombak" id="cup-gombak" type="button"><div class="ring"><i></i></div><span><strong>Cup 1 · Gombak</strong><small>Press and hold</small></span><kbd>F</kbd></button>
+    <button class="cup" data-river="klang" id="cup-klang" type="button"><div class="ring"><i></i></div><span><strong>Cup 2 · Klang</strong><small>Press and hold</small></span><kbd>J</kbd></button>
+  </div>
+
+  <div class="data" id="data"></div>
+
+  <div class="controls">
+    <label for="rain">Add rain <input id="rain" type="range" min="0" max="100" value="0"></label>
+    <label class="btn" for="vfile">Load river video<input id="vfile" type="file" accept="video/*" hidden></label>
+    <button class="btn" id="serialBtn" type="button" hidden>Connect cups (USB)</button>
+    <span id="status">Reading JPS levels…</span>
+  </div>
+
+  <section class="notes">
+    <h2>How the data and the two cups work together</h2>
+    <div class="map">
+      <div>Gombak level (Jln. Parlimen)</div><div>How fast Cup 1's ring circulates and how wide its band is. On a high-water day the current runs quicker and fuller.</div>
+      <div>Klang level (Jambatan Tun Perak)</div><div>The same for Cup 2's ring.</div>
+      <div>Level below the meeting (Leboh Pasar)</div><div>How long shared colour stays alive once it has crossed between the rings, and how freely it crosses.</div>
+      <div>All three, against JPS thresholds</div><div>The tone of the resting water, from dark green-blue towards lumpur ochre as levels approach alert.</div>
+      <div>Cup pressure</div><div>How much colour pours into your ring. Letting go stops the pour; what is already in keeps circulating and slowly fades, like a mark left on skin.</div>
+      <div>Both cups at once</div><div>The rings draw together until they touch at the kuala. They turn in opposite directions, like two meshed wheels, so where they meet the currents run the same way and colour crosses into the other ring, tracing a figure of eight. Their breathing falls into step the longer both hold.</div>
+    </div>
+    <p>JPS updates these stations every 15 minutes, so the pace changes slowly over a day while the colour answers people at once. <i>Add rain</i> raises all three levels to show a storm day.</p>
+    <h2>In the installation</h2>
+    <p>On site, <code>fetch_levels.py --serve</code> runs on the show laptop. It reads the JPS table every 5 minutes into <code>levels.json</code> and serves this page. A flat screen lies in the plinth between the two cups, showing <code>localhost:8000/?mode=show</code> in Chrome. The cups send their five finger pads by ESP-NOW to a receiver ESP32 on the laptop's USB, and Chrome reads it with <i>Connect cups</i> (only needed once; after that it reconnects by itself). The F and J keys still work as a backup. River footage can sit faintly under the rings with <i>Load river video</i>.</p>
+    <p>After the opening week, <code>?mode=view</code> is the same picture for a phone: from a QR code on the plinth, or on a phone left in the centre. Touch the two sides to pour both rivers. This published page shows the reading taken when it was published.</p>
+  </section>
+</div>
+
+<script>
+(() => {
+  const FALLBACK = {"source":"JPS Public InfoBanjir","fetched":"2026-11-30T13:33:28+00:00","stations":{"klang":{"id":"3116435","name":"Sg. Klang di Jambatan Tun Perak","updated":"30/11/2026 21:30","level":25.37,"normal":25.0,"alert":27.95,"warning":28.95,"danger":29.95},"gombak":{"id":"3116439","name":"Sg. Gombak di Jln. Parlimen","updated":"30/11/2026 21:15","level":25.06,"normal":25.0,"alert":28.98,"warning":29.98,"danger":30.98},"confluence":{"id":"3116436","name":"Sg. Klang di Leboh Pasar","updated":"30/11/2026 21:30","level":24.23,"normal":24.0,"alert":28.77,"warning":29.77,"danger":30.77}}};
+  const COL = { gombak: [73, 211, 197], klang: [255, 122, 92] };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RIVERS = ['gombak', 'klang'];
+
+  let levels = FALLBACK, live = false;
+  const rise = { gombak: 0, klang: 0, confluence: 0 };
+  const rainEl = document.getElementById('rain');
+  function computeRise() {
+    const rain = rainEl.value / 100;
+    for (const k of ['gombak', 'klang', 'confluence']) {
+      const s = levels.stations[k];
+      const r = s && s.level != null ? (s.level - s.normal) / (s.danger - s.normal) : 0;
+      rise[k] = Math.max(0, Math.min(1.15, r + rain * 1.05));
+    }
+  }
+  const shownLevel = k => { const s = levels.stations[k]; return s.normal + rise[k] * (s.danger - s.normal); };
+
+  // ---------- data strip ----------
+  const dataEl = document.getElementById('data');
+  const LABEL = { gombak: ['Gombak', 'var(--gombak)'], klang: ['Klang', 'var(--klang)'], confluence: ['Below the kuala', 'var(--lumpur)'] };
+  function pct(s, v) { return Math.max(0, Math.min(100, (v - s.normal) / (s.danger - s.normal) * 100)); }
+  function renderData() {
+    dataEl.textContent = '';
+    for (const k of ['gombak', 'klang', 'confluence']) {
+      const s = levels.stations[k]; if (!s) continue;
+      const shown = shownLevel(k);
+      const d = document.createElement('div'); d.className = 'st';
+      const h = document.createElement('h3');
+      const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = LABEL[k][1];
+      h.append(dot, document.createTextNode(LABEL[k][0] + ' · ' + s.name.replace(/^Sg\. \w+ di /, '')));
+      const n = document.createElement('div'); n.className = 'num';
+      n.textContent = shown.toFixed(2) + ' ';
+      const u = document.createElement('small'); u.textContent = 'm' + (rainEl.value > 0 ? ' with rain' : ''); n.append(u);
+      const g = document.createElement('div'); g.className = 'gauge';
+      for (const [lab, v] of [['alert', s.alert], ['warn', s.warning], ['danger', s.danger]]) {
+        const t = document.createElement('span'); t.className = 'tick'; t.style.left = pct(s, v) + '%'; t.textContent = lab; g.append(t);
+      }
+      const m = document.createElement('span'); m.className = 'mark'; m.style.left = pct(s, shown) + '%'; g.append(m);
+      const meta = document.createElement('div'); meta.className = 'meta';
+      meta.textContent = 'JPS ' + s.id + ' · read ' + s.updated.split(' ')[1] + ' MYT, ' + s.updated.split(' ')[0];
+      d.append(h, n, g, meta); dataEl.append(d);
+    }
+    for (const k of RIVERS) document.getElementById('tg-' + k).textContent = LABEL[k][0] + ' · ' + shownLevel(k).toFixed(2) + ' m';
+  }
+  const statusEl = document.getElementById('status');
+  async function loadLevels() {
+    try {
+      const r = await fetch('levels.json', { cache: 'no-store' });
+      if (!r.ok) throw 0;
+      const j = await r.json();
+      if (j && j.stations && j.stations.klang) { levels = j; live = true; }
+    } catch (e) { live = false; }
+    computeRise(); renderData();
+    statusEl.textContent = (live ? 'JPS levels from ' : 'Saved JPS levels from ') + levels.stations.klang.updated + ' MYT';
+  }
+  rainEl.addEventListener('input', () => { computeRise(); renderData(); });
+
+  // ---------- stage ----------
+  const stage = document.getElementById('stage');
+  const ink = document.getElementById('ink'), ctx = ink.getContext('2d');
+  let W = 0, H = 0, DPR = 1, R = 100, vertical = false;
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    DPR = Math.min(2, devicePixelRatio || 1);
+    W = r.width; H = r.height; vertical = H > W;
+    R = Math.min(vertical ? W * 0.30 : W * 0.17, vertical ? H * 0.17 : H * 0.30);
+    ink.width = Math.round(W * DPR); ink.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = '#0b1416'; ctx.fillRect(0, 0, W, H);
+  }
+  // Ring centres: apart at rest, touching when both hold.
+  let near = 0; // 0 apart .. 1 touching
+  function centre(i) {
+    const gap = R * (2 + 0.9 * (1 - near));
+    const s = i === 0 ? -0.5 : 0.5;
+    return vertical ? [W / 2, H / 2 + s * gap] : [W / 2 + s * gap, H / 2];
+  }
+  // Gombak turns clockwise, Klang anticlockwise: where they touch the currents run the same way.
+  const DIR = [1, -1];
+  const breath = [0, Math.PI * 0.8]; // phases; they fall into step when together
+  function omega(i) { return DIR[i] * (0.35 + 1.5 * rise[RIVERS[i]]); }
+  function band(i) { return R * (0.16 + 0.22 * rise[RIVERS[i]]); }
+
+  // particles: ring index, angle, radial offset, colour, life
+  const parts = [];
+  const MAX = 3000;
+  function spawn(i, col, th) {
+    if (parts.length >= MAX) { const j = parts.findIndex(p => !p.col); parts.splice(j >= 0 ? j : 0, 1); }
+    const g = (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; // soft band
+    parts.push({ i, th: th != null ? th : Math.random() * 6.283, g, col, a: col ? 1 : 0.6 + Math.random() * 0.4, sp: 0.85 + Math.random() * 0.3, crossed: false });
+  }
+  // resting water in both rings
+  for (let n = 0; n < 700; n++) spawn(n % 2, null);
+
+  // ---------- cups ----------
+  const cups = { gombak: { held: false, p: 0, el: document.getElementById('cup-gombak'), acc: 0 }, klang: { held: false, p: 0, el: document.getElementById('cup-klang'), acc: 0 } };
+  for (const k in cups) {
+    const c = cups[k], el = c.el;
+    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); c.held = true; });
+    const up = () => { c.held = false; };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+    el.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); c.held = true; } });
+    el.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') c.held = false; });
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  addEventListener('keydown', e => { if (e.repeat) return; if (e.key === 'f' || e.key === 'F') cups.gombak.held = true; if (e.key === 'j' || e.key === 'J') cups.klang.held = true; });
+  addEventListener('keyup', e => { if (e.key === 'f' || e.key === 'F') cups.gombak.held = false; if (e.key === 'j' || e.key === 'J') cups.klang.held = false; });
+  addEventListener('blur', () => { cups.gombak.held = cups.klang.held = false; });
+  // Hook for the real cups: window.airKuala.cup('gombak', 0..1)
+  window.airKuala = { stats: () => ({ parts: parts.length, ink: parts.filter(q => q.col).length, crossed: parts.filter(q => q.crossed).length, near, together }), cup(k, p) { if (cups[k]) cups[k].ext = Math.max(0, Math.min(1, +p || 0)); } };
+
+  // ---------- modes ----------
+  // ?mode=show  flat screen in the plinth, cups over USB (opening week)
+  // ?mode=view  phone: from the QR code, or a phone left on the plinth
+  // ?cups=1,2   which cup IDs are Gombak and Klang (default 1,2; e.g. 3,2 if the spare stands in)
+  // ?floor=300&full=2500  raw pad readings (0..4095) for "untouched" and "full press"
+  const qs = new URLSearchParams(location.search);
+  const MODE = qs.get('mode') || '';
+  const FULL_MODE = MODE === 'show' || MODE === 'view';
+  if (FULL_MODE) document.body.classList.add('full', MODE);
+  const hintEl = document.getElementById('hint');
+  if (MODE === 'view') hintEl.hidden = false;
+  if (FULL_MODE && 'wakeLock' in navigator) {
+    const wake = () => { if (document.visibilityState === 'visible') navigator.wakeLock.request('screen').catch(() => {}); };
+    wake(); document.addEventListener('visibilitychange', wake);
+  }
+
+  // Touch the stage (full modes): the half nearer a ring pours into it; two fingers pour both.
+  if (FULL_MODE) {
+    const touches = new Map();
+    const sync = () => { for (const k of RIVERS) cups[k].touch = [...touches.values()].includes(k); };
+    stage.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      const r = stage.getBoundingClientRect();
+      const second = vertical ? e.clientY - r.top > r.height / 2 : e.clientX - r.left > r.width / 2;
+      touches.set(e.pointerId, RIVERS[second ? 1 : 0]); sync();
+      hintEl.classList.add('gone');
+    });
+    const lift = e => { touches.delete(e.pointerId); sync(); };
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) stage.addEventListener(ev, lift);
+    stage.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
+  // ---------- real cups over USB (Web Serial) ----------
+  // The receiver ESP32 prints one line per cup reading:
+  //   C<id>,<thumb>,<index>,<middle>,<ring>,<little>   five pads, raw 0..4095 or 0..1
+  //   P<id>,<pressure>                                    one value, 0..1
+  // Lines starting with # are comments. Pressure is the strongest pad.
+  const CUP_RIVER = {};
+  (qs.get('cups') || '1,2').split(',').forEach((id, n) => { if (RIVERS[n]) CUP_RIVER[id.trim()] = RIVERS[n]; });
+  const FLOOR = +(qs.get('floor') || 300), FULLP = +(qs.get('full') || 2500);
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const norm = v => (v > 1.5 ? clamp01((v - FLOOR) / (FULLP - FLOOR)) : clamp01(v));
+  function onLine(line) {
+    const m = line.trim().match(/^[CP]\s*(\d+)\s*[,:]\s*(.+)$/i);
+    if (!m) return;
+    const k = CUP_RIVER[m[1]]; if (!k) return;
+    const vals = m[2].split(',').map(Number).filter(Number.isFinite);
+    if (!vals.length) return;
+    cups[k].ext = Math.max(...vals.map(norm));
+    cups[k].seen = performance.now();
+  }
+  const serialBtns = [document.getElementById('serialBtn'), document.getElementById('serialBtnShow')];
+  const noteEl = document.getElementById('serialNote');
+  let noteTimer = 0;
+  function setNote(text, linked) {
+    document.body.classList.toggle('linked', !!linked);
+    serialBtns[0].textContent = linked ? 'Cups connected' : 'Connect cups (USB)';
+    noteEl.textContent = text; noteEl.style.opacity = 1;
+    clearTimeout(noteTimer);
+    if (linked) noteTimer = setTimeout(() => { noteEl.style.opacity = 0; }, 4000);
+  }
+  let reading = null;
+  async function openPort(port) {
+    if (reading === port) return;
+    try { await port.open({ baudRate: 115200 }); }
+    catch (e) { if (!port.readable) { setNote('Could not open the cup receiver: ' + e.message, false); return; } }
+    reading = port; setNote('Cups connected', true);
+    const dec = new TextDecoder();
+    let buf = '';
+    while (port.readable) {
+      const reader = port.readable.getReader();
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let i;
+          while ((i = buf.indexOf('\n')) >= 0) { onLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+          if (buf.length > 4096) buf = '';
+        }
+      } catch (e) { /* unplugged or glitch: fall through and retry while readable */ }
+      finally { reader.releaseLock(); }
+    }
+    try { await port.close(); } catch (e) {}
+    reading = null;
+    for (const k of RIVERS) cups[k].ext = 0;
+    setNote('Cup receiver unplugged. Plug it back in.', false);
+  }
+  if ('serial' in navigator) {
+    if (!FULL_MODE) serialBtns[0].hidden = false;
+    if (MODE === 'show') document.getElementById('corner').hidden = false;
+    const ask = () => navigator.serial.requestPort().then(openPort).catch(() => {});
+    serialBtns.forEach(b => b.addEventListener('click', ask));
+    addEventListener('keydown', e => { if (e.key === 'c' && !reading) ask(); });
+    // A receiver granted once reopens by itself: on load and whenever it is plugged back in.
+    navigator.serial.getPorts().then(ps => { if (ps[0]) openPort(ps[0]); });
+    navigator.serial.addEventListener('connect', e => openPort(e.target));
+  } else if (MODE === 'show') {
+    document.getElementById('corner').hidden = false;
+    document.getElementById('serialBtnShow').hidden = true;
+    noteEl.textContent = 'This browser cannot read the cups. Use Chrome or Edge. F and J still work.';
+  }
+
+  let together = 0;
+  const togetherEl = document.getElementById('together');
+  const tags = RIVERS.map(k => document.getElementById('tg-' + k));
+
+  // ---------- loop ----------
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const t = now / 1000;
+    for (const k of RIVERS) {
+      const c = cups[k];
+      if (c.seen && now - c.seen > 1500) { c.ext = 0; c.seen = 0; } // cup went quiet (battery, range): let go
+      const target = Math.max(c.ext || 0, c.held || c.touch ? 1 : 0);
+      c.p += (target - c.p) * Math.min(1, dt * (target > c.p ? 1.6 : 5));
+      c.el.querySelector('i').style.transform = `scale(${c.p.toFixed(3)})`;
+      c.el.querySelector('small').textContent = c.p > 0.03 ? 'Pressure ' + Math.round(c.p * 100) + '%' : 'Press and hold';
+    }
+    const both = Math.min(cups.gombak.p, cups.klang.p);
+    together = both > 0.25 ? Math.min(1, together + dt * 0.3) : Math.max(0, together - dt * 0.6);
+    const nearTarget = both > 0.25 ? 1 : 0;
+    near += (nearTarget - near) * Math.min(1, dt * (nearTarget ? 0.9 : 0.4));
+    togetherEl.style.opacity = together > 0.2 ? Math.min(1, together * 1.4) : 0;
+
+    // breathing: each ring has its own breath, drawn into step by togetherness
+    for (let i = 0; i < 2; i++) breath[i] += dt * (2 * Math.PI / 5.5);
+    let dphi = breath[1] - breath[0]; dphi = Math.atan2(Math.sin(dphi), Math.cos(dphi));
+    breath[1] -= dphi * together * dt * 0.8; breath[0] += dphi * together * dt * 0.8;
+
+    const C = [centre(0), centre(1)];
+    const touch = [(C[0][0] + C[1][0]) / 2, (C[0][1] + C[1][1]) / 2];
+
+    // pour colour where each cup sits: the outer side of its ring
+    RIVERS.forEach((k, i) => {
+      const c = cups[k];
+      c.acc += c.p * 60 * dt;
+      const outer = vertical ? (i === 0 ? -Math.PI / 2 : Math.PI / 2) : (i === 0 ? Math.PI : 0);
+      while (c.acc >= 1) { c.acc -= 1; spawn(i, COL[k], outer + (Math.random() - 0.5) * 0.5); }
+    });
+
+    // fade trails
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = `rgba(11,20,22,${reduce ? 0.6 : 0.13})`; ctx.fillRect(0, 0, W, H);
+    // faint ground of each ring, tinted by its river level
+    for (let i = 0; i < 2; i++) {
+      const r = rise[RIVERS[i]], m = Math.min(1, r / 0.9);
+      const col = [22 + 70 * m, 46 + 26 * m, 50 - 10 * m].map(Math.round);
+      const br = R * (1 + 0.04 * Math.sin(breath[i]));
+      ctx.strokeStyle = `rgba(${col},0.10)`; ctx.lineWidth = band(i) * 2;
+      ctx.beginPath(); ctx.arc(C[i][0], C[i][1], br, 0, 6.283); ctx.stroke();
+    }
+
+    ctx.globalCompositeOperation = 'lighter';
+    const linger = 0.05 / (1 + rise.confluence * 2.5);
+    const crossRate = (0.6 + rise.confluence * 1.4) * near * near;
+    for (let n = parts.length - 1; n >= 0; n--) {
+      const q = parts[n], i = q.i;
+      const br = R * (1 + 0.04 * Math.sin(breath[i] + q.g * 0.6));
+      q.th += omega(i) * q.sp * (1 - 0.25 * q.g * q.g) * dt;
+      const rr = br + q.g * band(i) * (1 + 0.15 * Math.sin(t * 0.7 + q.th * 3));
+      let x = C[i][0] + Math.cos(q.th) * rr, y = C[i][1] + Math.sin(q.th) * rr;
+      // crossing at the kuala: hop to the other ring, keeping the same point and direction
+      if (near > 0.6 && Math.hypot(x - touch[0], y - touch[1]) < band(i) * 1.1 && Math.random() < crossRate * dt * 6) {
+        const j = 1 - i;
+        q.i = j; q.th = Math.atan2(y - C[j][1], x - C[j][0]); q.g = Math.max(-1, Math.min(1, (Math.hypot(x - C[j][0], y - C[j][1]) - R) / band(j)));
+        if (q.col) q.crossed = true;
+      }
+      if (q.col) {
+        q.a -= (q.crossed ? linger : linger * 1.6) * dt;
+        if (q.a <= 0) { parts.splice(n, 1); continue; }
+        const al = Math.min(1, q.a) * 0.3;
+        ctx.fillStyle = `rgba(${q.col[0]},${q.col[1]},${q.col[2]},${al})`;
+        ctx.beginPath(); ctx.arc(x, y, 2.1, 0, 6.283); ctx.fill();
+      } else {
+        ctx.fillStyle = `rgba(190,220,214,${0.10 * q.a})`; ctx.fillRect(x, y, 1.5, 1.5);
+      }
+    }
+    // warmth where the currents cross
+    if (together > 0.02) {
+      const Rg = R * (0.25 + 0.5 * together) * (1 + 0.08 * Math.sin(breath[0]));
+      const g = ctx.createRadialGradient(touch[0], touch[1], 0, touch[0], touch[1], Rg);
+      g.addColorStop(0, `rgba(255,226,180,${0.07 * together})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(touch[0], touch[1], Rg, 0, 6.283); ctx.fill();
+    }
+    // labels follow the rings
+    tags.forEach((el, i) => {
+      el.style.left = C[i][0] + 'px';
+      el.style.top = (vertical ? C[i][1] - 7 : C[i][1] + R + band(i) + 14) + 'px';
+      el.style.opacity = vertical ? 0.8 : 1;
+    });
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- video ----------
+  const vid = document.getElementById('vid');
+  document.getElementById('vfile').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    vid.src = URL.createObjectURL(f); vid.hidden = false; vid.play().catch(() => {});
+    ink.style.mixBlendMode = 'screen';
+  });
+
+  new ResizeObserver(resize).observe(stage);
+  resize(); computeRise(); renderData(); loadLevels();
+  setInterval(loadLevels, 5 * 60 * 1000);
+  requestAnimationFrame(tt => { last = tt; frame(tt); });
+})();
+</script>
