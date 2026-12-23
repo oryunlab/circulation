@@ -154,6 +154,7 @@ body.linked .corner .btn { display: none; }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const RIVERS = ['gombak', 'klang'];
 
+  const LIVE_URL = new URLSearchParams(location.search).get('live') || ''; // set to the Worker URL once deployed
   let levels = FALLBACK, live = false;
   const rise = { gombak: 0, klang: 0, confluence: 0 };
   const rainEl = document.getElementById('rain');
@@ -197,10 +198,17 @@ body.linked .corner .btn { display: none; }
   const statusEl = document.getElementById('status');
   async function loadLevels() {
     try {
-      const r = await fetch('levels.json', { cache: 'no-store' });
-      if (!r.ok) throw 0;
-      const j = await r.json();
-      if (j && j.stations && j.stations.klang) { levels = j; live = true; }
+      let j = null;
+      // Live from JPS through the Cloudflare Worker (tools/air-kuala/worker); levels.json is the fallback.
+      for (const src of [LIVE_URL, 'levels.json'].filter(Boolean)) {
+        try {
+          const r = await fetch(src, { cache: 'no-store' });
+          if (r.ok) j = await r.json();
+        } catch (e) { j = null; }
+        if (j && j.stations && j.stations.klang && j.stations.gombak && j.stations.confluence) break;
+        j = null;
+      }
+      if (j) { levels = j; live = true; } else live = false;
     } catch (e) { live = false; }
     computeRise(); renderData();
     statusEl.textContent = (live ? 'JPS levels from ' : 'Saved JPS levels from ') + levels.stations.klang.updated + ' MYT';
