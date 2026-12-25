@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>circulation, relay simulation</title>
+  <meta name="robots" content="noindex" />
+  <style>
+    :root { color-scheme: dark; --ink: #f2efe9; --muted: rgba(242,239,233,0.6); --line: rgba(242,239,233,0.14); --panel: #12151a; --accent: #5b86ff; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: radial-gradient(ellipse at 50% -10%, #141a22 0%, #0a0d11 68%); color: var(--ink); }
+    body { font-family: ui-monospace, 'SF Mono', Menlo, monospace; line-height: 1.5; min-height: 100vh; }
+    a { color: var(--accent); }
+    .wrap { max-width: 72rem; margin: 0 auto; padding: 1.6rem 16px 3rem; }
+    header h1 { font-family: Georgia, serif; font-style: italic; font-weight: 400; font-size: 2rem; margin: 0; }
+    header .sub { color: var(--muted); font-size: 0.8rem; letter-spacing: 0.06em; margin: 0.3rem 0 0; }
+    header nav { margin-top: 0.5rem; font-size: 0.72rem; letter-spacing: 0.06em; }
+    .lead { color: var(--muted); font-size: 0.82rem; max-width: 46rem; margin: 1rem 0 1.4rem; }
+    .lead b { color: var(--ink); font-weight: 600; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 680px) minmax(0, 1fr); gap: 1.6rem; align-items: start; }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+    .table-wrap { width: 100%; }
+    canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; margin: 0 auto; }
+
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem 1rem; margin-bottom: 1rem; }
+    .panel h2 { font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 500; margin: 0 0 0.6rem; }
+
+    #seats { display: grid; gap: 0.7rem; }
+    .seat { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.75rem; }
+    .seat-head { display: flex; justify-content: space-between; font-size: 0.72rem; }
+    .seat-head span { color: var(--muted); }
+    .status { font-size: 0.74rem; margin: 0.35rem 0; min-height: 2.3em; }
+    .dim { color: var(--muted); }
+    .warn { color: #ffc531; }
+    .chk { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.68rem; color: var(--muted); cursor: pointer; }
+    .chk input { accent-color: var(--accent); margin: 0; }
+
+    .ctl { display: grid; grid-template-columns: auto 1fr auto; gap: 0.35rem 0.6rem; align-items: center; font-size: 0.7rem; color: var(--muted); }
+    .ctl input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
+    .ctl output { color: var(--ink); min-width: 3.2em; text-align: right; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-top: 0.7rem; }
+    select, button { font: inherit; font-size: 0.72rem; color: var(--ink); background: #0a0d11; border: 1px solid var(--line); border-radius: 6px; padding: 0.35rem 0.6rem; }
+    button { cursor: pointer; }
+    button:hover, select:hover { border-color: var(--accent); }
+
+    #stats { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.72rem; color: var(--muted); }
+    #stats b { color: var(--ink); }
+    #log { list-style: none; margin: 0; padding: 0; font-size: 0.7rem; display: grid; gap: 0.3rem; max-height: 15rem; overflow: auto; }
+    #log .t { color: var(--muted); margin-right: 0.3rem; }
+
+    .cycle { font-size: 0.74rem; line-height: 1.9; }
+    .cycle b { font-weight: 600; }
+    .note { font-size: 0.7rem; color: var(--muted); margin-top: 0.4rem; }
+  </style>
+  <link rel="icon" href="/brand/circulation-app-icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>circulation</h1>
+      <p class="sub">cupping, colour, and collective sensing &middot; relay simulation (draft, 29 Nov 2026)</p>
+      <nav><a href="./design.html">design</a> &middot; <a href="./sim.html">physical computing sim</a></nav>
+    </header>
+
+    <p class="lead"><b>Circulation is passage, not sameness.</b> Light arrives in your cup from the person before you. Your cup shows which finger receives it: the element that the arriving one feeds on the generating cycle (상생). Hold that one finger and the light passes on, changed, to the next person. You cannot complete the cycle for yourself, only for the next person. When all five elements have been given, the bowl answers. Hold the element that the arriving one controls (상극) and the flow stalls. Squeeze with many fingers and nothing passes.</p>
+
+    <div class="layout">
+      <div class="table-wrap"><canvas id="table" aria-label="Three cups around a bowl of water, seen from above"></canvas></div>
+
+      <div>
+        <div class="panel">
+          <h2>Seats (clockwise A, B, C)</h2>
+          <div id="seats"></div>
+          <p class="note">Press and hold a pad with the mouse or a finger (three people can share one tablet), or use the keys. "Auto hand" lets one person test with the other seats.</p>
+        </div>
+
+        <div class="panel">
+          <h2>Flow</h2>
+          <div id="stats"></div>
+          <ul id="log" aria-live="polite"></ul>
+        </div>
+
+        <div class="panel">
+          <h2>Tuning</h2>
+          <div class="ctl">
+            <span>travel</span><input id="p-travel" type="range" min="0.8" max="6" step="0.1" value="2.5" /><output id="v-travel"></output>
+            <span>hold to act</span><input id="p-hold" type="range" min="0.4" max="3" step="0.1" value="1.2" /><output id="v-hold"></output>
+            <span>receive window</span><input id="p-window" type="range" min="4" max="20" step="1" value="10" /><output id="v-window"></output>
+          </div>
+          <div class="row">
+            <label class="chk"><input id="p-guide" type="checkbox" /> guide light on the receiving pad</label>
+            <label class="chk"><input id="p-sound" type="checkbox" /> sound (오음)</label>
+            <label class="chk"><input id="p-careless" type="checkbox" /> auto hands sometimes cross</label>
+          </div>
+          <div class="row">
+            <select id="p-mode" aria-label="Mode">
+              <option value="relay">Relay (circulation)</option>
+              <option value="sync">Synchrony (in tune), for comparison</option>
+            </select>
+            <button id="demo" type="button">Demo: all auto hands</button>
+            <button id="reset" type="button">Reset</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>The cycle in the hand</h2>
+          <div class="cycle">
+            <b style="color:#3ddc84">Wood 木</b> thumb &rarr; <b style="color:#ff4d3d">Fire 火</b> index &rarr; <b style="color:#ffc531">Earth 土</b> middle &rarr; <b style="color:#f4f0e6">Metal 金</b> ring &rarr; <b style="color:#5b86ff">Water 水</b> little &rarr; Wood
+          </div>
+          <p class="note">Generating (상생): each element feeds the next one along. Controlling (상극): each element holds back the one two steps along (Wood controls Earth, Fire controls Metal, Earth controls Water, Metal controls Wood, Water controls Fire). Bowl lights: Wood east, Fire south, Earth centre, Metal west, Water north; each mark fades over 40 s. A cultural grammar for play, not a diagnosis.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/relay.ts"></script>
+</body>
+</html>
