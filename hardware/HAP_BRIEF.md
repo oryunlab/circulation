@@ -1,5 +1,12 @@
 # Circulation: Hap production brief
 
+> **Superseded (2 Nov 2026).** This October brief is kept for reference only. Current direction:
+> - **No docking, no vessels or rivers, no light box with rods.** Table cups (3 + 1) are wireless on battery; kit cups on a USB cable. Cups talk to the bowl over ESP-NOW.
+> - **Cup:** 3D-printed, prototype 2 shape (straight wall, full round dome, rim 70 mm), clear rigid shell, five clear silicone pads **on the dome**, pressed down, in the "small body" layout (hand acupuncture). All electronics in a removable cartridge in the dome; USB-C in the top valve. See 04 Toolkit/Prototype 2 Khang/Circulation_cup_3D_print_options_2Nov2026.pdf and Circulation_cup_design_and_centre_lights_2Nov2026.pdf.
+> - **Centre:** the jeonghwasu bowl (Ø16, glass dish of water) on a 3D-printed landscape stone with three terraced slopes; 5 element lights under the dish + 3 edge lights at the dish edge (one per person); each slope pulses once when that person's light arrives. No motors. See 05 Design/Circulation_centre_piece_landscape_2Nov2026.pdf and 04 Toolkit/Wiring diagrams.
+> - **Top:** thin ply disc in two halves, cloth optional, a cup board at each station.
+
+
 Prepared 23 October 2026 for the technician. Bin Youn, RMIT Vietnam. SCD Seed Funding 2026.
 Funded build ends **30 November 2026**.
 
